@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>家庭小美团</title>
+
+<style>
+body{font-family:Arial;background:#f5f5f5;padding:10px;}
+h2{text-align:center;}
+
+.category{
+background:white;
+padding:10px;
+margin-top:10px;
+border-radius:10px;
+}
+
+.title{font-weight:bold;}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+margin-top:8px;
+}
+
+.item{
+padding:10px;
+background:#fff7f7;
+border-radius:8px;
+text-align:center;
+}
+
+button{
+width:100%;
+margin-top:5px;
+background:#ff4d4f;
+color:white;
+border:none;
+padding:6px;
+border-radius:6px;
+}
+
+.orders,.stats{
+background:white;
+padding:10px;
+margin-top:15px;
+border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🍽️ 家庭小美团点餐系统</h2>
+
+<div id="menu"></div>
+
+<h3>📦 实时订单</h3>
+<div class="orders" id="orders"></div>
+
+<h3>📊 今日统计</h3>
+<div class="stats" id="stats"></div>
+
+<button onclick="clearOrders()" style="background:black;margin-top:10px;">
+清空订单（老板模式）
+</button>
+
+<script>
+
+const menu={
+"🔥 热菜":["宫保鸡丁","红烧肉","鱼香肉丝","回锅肉","辣子鸡"],
+"🥗 凉菜":["拍黄瓜","凉拌木耳","皮蛋豆腐"],
+"🍲 汤类":["紫菜蛋花汤","排骨汤","冬瓜汤"],
+"🍚 主食":["米饭","炒饭","面条"],
+"🏠 家庭菜":["红烧排骨","清炒时蔬","土豆牛肉"]
+};
+
+async function order(item){
+await fetch("/api/order",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({item})
+});
+
+if(navigator.vibrate){
+navigator.vibrate([150,80,150]);
+}
+
+loadAll();
+}
+
+function renderMenu(){
+let html="";
+for(let c in menu){
+html+=`<div class="category"><div class="title">${c}</div><div class="grid">`;
+menu[c].forEach(i=>{
+html+=`<div class="item">${i}<button onclick="order('${i}')">点</button></div>`;
+});
+html+="</div></div>";
+}
+document.getElementById("menu").innerHTML=html;
+}
+
+async function loadOrders(){
+let r=await fetch("/api/orders");
+let d=await r.json();
+document.getElementById("orders").innerHTML=d.map(o=>`🍱 ${o.item} - ${o.time}`).join("<br>");
+}
+
+async function loadStats(){
+let r=await fetch("/api/stats");
+let d=await r.json();
+document.getElementById("stats").innerHTML=d.map(s=>`📌 ${s.item}: ${s.count}`).join("<br>");
+}
+
+async function clearOrders(){
+await fetch("/api/clear",{method:"POST"});
+loadAll();
+}
+
+function loadAll(){
+loadOrders();
+loadStats();
+}
+
+renderMenu();
+loadAll();
+setInterval(loadAll,2000);
+
+</script>
+
+</body>
+</html>
